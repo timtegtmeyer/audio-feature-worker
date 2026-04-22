@@ -35,6 +35,7 @@ from features.energy import compute_energy
 from features.interaction import compute_interaction
 from features.traits import derive_traits
 from features.importance import compute_importance
+from features.music import detect_music_background
 
 logging.basicConfig(
     level=logging.INFO,
@@ -102,6 +103,10 @@ def handler(job: dict) -> dict:
         # 3. Energy
         energy_raw = compute_energy(y_seg, sr)
 
+        # 3b. Music-in-background detection — used by LLM clean stage
+        # to flag intro / outro / ad paragraphs.
+        music_bg = detect_music_background(y_seg, sr)
+
         idx = len(enriched_utterances)
         feature_data.append({
             "idx": idx,
@@ -118,6 +123,8 @@ def handler(job: dict) -> dict:
                 "avg_pause_duration": round(pauses["avg_pause_duration"], 3),
                 "energy_raw": round(energy_raw, 4),
             },
+            "music_bg": bool(music_bg["music_bg"]),
+            "music_confidence": float(music_bg["music_confidence"]),
         }
         enriched_utterances.append(enriched_utt)
 
